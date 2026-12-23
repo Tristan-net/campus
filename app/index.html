@@ -1,0 +1,297 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1, user-scalable=no">
+<meta name="theme-color" content="#FFFFFF">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="campus">
+<title>campus</title>
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="apple-touch-icon" href="/icons/icon-180.png">
+<link rel="icon" type="image/png" sizes="32x32" href="/icons/favicon-32.png">
+<link rel="icon" type="image/png" sizes="64x64" href="/icons/favicon-64.png">
+
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<div id="app">
+
+  <!-- ============ 启动占位 ============ -->
+  <div id="boot" class="boot">
+    <img class="boot-logo" src="/icons/icon-192.png" alt="">
+  </div>
+
+  <!-- ============ 登录 ============ -->
+  <section id="view-login" class="view hidden">
+    <div class="login-inner">
+      <div class="brand">
+        <img class="brand-logo" src="/icons/logo-word.png" alt="campus">
+        <p class="brand-sub">遵义医科大学 · 教务系统同步</p>
+      </div>
+
+      <form id="loginForm" class="card login-card" autocomplete="on" novalidate>
+        <label class="field">
+          <span>学号</span>
+          <input id="acc" name="username" inputmode="numeric" autocomplete="username"
+                 placeholder="输入学号" maxlength="20" spellcheck="false">
+        </label>
+        <label class="field">
+          <span>密码</span>
+          <div class="pw-wrap">
+            <input id="pwd" name="password" type="password" autocomplete="current-password"
+                   placeholder="教务系统密码" maxlength="64">
+            <button type="button" id="pwToggle" class="icon-btn pw-toggle" aria-label="显示密码">
+              <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12Z"/><circle cx="12" cy="12" r="3"/></svg>
+            </button>
+          </div>
+        </label>
+        <button type="submit" id="loginBtn" class="btn-primary">
+          <span class="spinner"></span><span class="btn-label">登录并获取课表</span>
+        </button>
+        <p id="loginMsg" class="form-msg"></p>
+      </form>
+
+      <div class="login-foot">
+        <p>账号密码只会发到你自己电脑上的本地服务，再直连学校教务系统。</p>
+        <p>登录状态保存在本机，之后点「刷新」即可，不用反复登录。</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 课表 ============ -->
+  <section id="view-main" class="view hidden">
+    <header class="top">
+      <div class="top-left">
+        <div class="week-line">
+          <span class="week-pre">第</span><span id="weekNum" class="week-num">--</span><span class="week-suf">周</span>
+          <span id="weekTag" class="tag hidden">本周</span>
+        </div>
+        <div class="top-sub">
+          <span id="termText">—</span>
+          <span class="dot">·</span>
+          <span id="todayText">—</span>
+        </div>
+      </div>
+      <button id="refreshBtn" class="refresh" aria-label="刷新课表" title="刷新课表">
+        <svg class="refresh-ico" viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M20 11.2A8.2 8.2 0 1 0 18.4 17"/>
+          <path d="M20 4.5v6.2h-6.2"/>
+        </svg>
+      </button>
+    </header>
+
+    <div class="weekbar">
+      <button id="prevWeek" class="wk-step" aria-label="上一周">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>
+      </button>
+      <div class="wk-pills" id="weekPills"></div>
+      <button id="nextWeek" class="wk-step" aria-label="下一周">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg>
+      </button>
+    </div>
+
+    <div class="lab-row">
+      <button type="button" id="labToggle" class="lab-chip" aria-pressed="true" title="显示 / 隐藏实验室开放课程">
+        <span class="lab-dot"></span>
+        <span class="lab-label">实验室开放</span>
+        <span id="labCount" class="lab-count">0</span>
+        <span id="labState" class="lab-state">显示中</span>
+      </button>
+    </div>
+
+    <div id="todayStrip" class="today-strip hidden"></div>
+
+    <main id="scrollArea" class="scroll-area">
+      <div id="grid" class="grid"></div>
+      <div id="updatedAt" class="updated"></div>
+      <div id="emptyState" class="empty hidden"></div>
+    </main>
+  </section>
+
+  <!-- ============ 考试安排 ============ -->
+  <section id="view-exams" class="view hidden">
+    <header class="page-head">
+      <div>
+        <h1 class="page-title">考试安排</h1>
+        <div class="top-sub">
+          <span id="examTerm">—</span>
+          <span class="dot">·</span>
+          <span id="examSummary">—</span>
+        </div>
+      </div>
+      <button id="examRefresh" class="refresh" aria-label="刷新考试安排" title="刷新考试安排">
+        <svg class="refresh-ico" viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M20 11.2A8.2 8.2 0 1 0 18.4 17"/>
+          <path d="M20 4.5v6.2h-6.2"/>
+        </svg>
+      </button>
+    </header>
+    <main id="examScroll" class="scroll-area">
+      <div id="examList" class="exam-list"></div>
+      <div id="examEmpty" class="empty hidden"></div>
+    </main>
+  </section>
+
+  <!-- ============ 设置 ============ -->
+  <section id="view-settings" class="view hidden">
+    <header class="page-head">
+      <div>
+        <h1 class="page-title">设置</h1>
+      </div>
+    </header>
+    <main class="scroll-area settings-body">
+      <div class="set-group-title">课表显示</div>
+      <div class="set-card">
+        <div class="set-row">
+          <div class="set-main">
+            <div class="set-name">显示「实验室开放」课程</div>
+            <div class="set-desc">隐藏后课表更清爽，可随时再打开</div>
+          </div>
+          <button type="button" id="setLabSwitch" class="switch" aria-pressed="true" aria-label="显示实验室开放课程">
+            <span class="switch-knob"></span>
+          </button>
+        </div>
+        <button type="button" id="setRefreshKb" class="set-row set-btn">
+          <div class="set-main">
+            <div class="set-name">刷新课表</div>
+            <div class="set-desc" id="setUpdated">上次更新：—</div>
+          </div>
+          <span class="set-arrow">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg>
+          </span>
+        </button>
+        <button type="button" id="setRefreshExam" class="set-row set-btn">
+          <div class="set-main">
+            <div class="set-name">刷新考试安排</div>
+            <div class="set-desc" id="setExamUpdated">上次更新：—</div>
+          </div>
+          <span class="set-arrow">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg>
+          </span>
+        </button>
+      </div>
+
+      <div class="set-group-title">离线使用</div>
+      <div class="set-card">
+        <a id="offlineDl" class="set-row set-btn" href="/api/offline-file" download="campus-offline.html">
+          <div class="set-main">
+            <div class="set-name">保存离线版到手机</div>
+            <div class="set-desc" id="offlineDesc">下载一个独立文件，电脑关机或人在外面也能打开看上次的课表和考试（刷新仍需电脑）</div>
+          </div>
+          <span class="set-arrow">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M7.5 11.5 12 16l4.5-4.5M5 19.5h14"/></svg>
+          </span>
+        </a>
+      </div>
+
+      <div class="set-group-title">账号</div>
+      <div class="set-card">
+        <div class="set-row">
+          <div class="set-main">
+            <div class="set-name">学号</div>
+            <div class="set-desc" id="setUser">—</div>
+          </div>
+        </div>
+        <button type="button" id="logoutBtn" class="set-row set-btn">
+          <div class="set-main">
+            <div class="set-name danger">退出登录</div>
+            <div class="set-desc">清除本机登录状态，下次重新输入密码和验证码</div>
+          </div>
+          <span class="set-arrow">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg>
+          </span>
+        </button>
+      </div>
+
+      <div class="set-group-title">关于</div>
+      <div class="set-card">
+        <div class="set-row">
+          <div class="set-main">
+            <div class="set-name">数据来源</div>
+            <div class="set-desc">遵义医科大学教务系统 jwxt.zmu.edu.cn（只读）</div>
+          </div>
+        </div>
+        <div class="set-row">
+          <div class="set-main">
+            <div class="set-name">字体</div>
+            <div class="set-desc">OPPO Sans 4.0（已打包在本地）</div>
+          </div>
+        </div>
+        <div class="set-row">
+          <div class="set-main">
+            <div class="set-name">版本</div>
+            <div class="set-desc">campus 1.1 · 个人自用课表</div>
+          </div>
+        </div>
+      </div>
+      <div class="set-foot">数据只保存在这台电脑上，不会上传到任何第三方</div>
+    </main>
+  </section>
+
+  <!-- ============ 考试详情页 ============ -->
+  <section id="view-exam-detail" class="view hidden">
+    <header class="detail-head">
+      <button type="button" id="examBack" class="back-btn" aria-label="返回考试安排" title="返回">
+        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>
+      </button>
+      <div class="detail-head-title">考试详情</div>
+      <div class="detail-head-src">教务系统</div>
+    </header>
+    <main id="examDetailScroll" class="scroll-area detail-body">
+      <div id="examDetail"></div>
+    </main>
+  </section>
+
+  <!-- ============ 底部详情 ============ -->
+  <div id="sheetMask" class="sheet-mask" aria-hidden="true"></div>
+  <div id="sheet" class="sheet" role="dialog" aria-modal="true" aria-hidden="true">
+    <div class="sheet-handle"></div>
+    <div class="sheet-body">
+      <div id="sheetColor" class="sheet-color"></div>
+      <h2 id="sheetName"></h2>
+      <div id="sheetRows" class="sheet-rows"></div>
+    </div>
+  </div>
+
+  <!-- ============ 验证码弹层 ============ -->
+  <div id="captchaMask" class="captcha-mask hidden">
+    <div class="captcha-card">
+      <div class="captcha-head">
+        <div>
+          <b>安全验证</b>
+          <span>完成验证后会自动登录</span>
+        </div>
+        <button type="button" id="captchaClose" class="icon-btn" aria-label="关闭">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>
+        </button>
+      </div>
+      <div id="captchaBox" class="captcha-box"></div>
+    </div>
+  </div>
+
+  <!-- ============ 底部导航（玻璃磨砂） ============ -->
+  <nav id="tabbar" class="tabbar hidden" aria-label="底部导航">
+    <button type="button" class="tab-btn active" data-tab="kb">
+      <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5" width="17" height="15.5" rx="4"/><path d="M3.5 10h17M8 3.5V6M16 3.5V6"/><path d="M8 14h3M8 17h6" opacity=".65"/></svg>
+      <span>课表</span>
+    </button>
+    <button type="button" class="tab-btn" data-tab="exams">
+      <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 3.5h10a2 2 0 0 1 2 2V19a1.5 1.5 0 0 1-1.5 1.5h-11A1.5 1.5 0 0 1 5 19V5.5a2 2 0 0 1 2-2Z"/><path d="M9 8.5h6M9 12.5h6M9 16.5h3.5"/></svg>
+      <span>考试安排</span>
+    </button>
+    <button type="button" class="tab-btn" data-tab="settings">
+      <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3.1"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.87l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.7 1.7 0 0 0-1.87-.34 1.7 1.7 0 0 0-1 1.55V21a2 2 0 1 1-4 0v-.09a1.7 1.7 0 0 0-1.11-1.55 1.7 1.7 0 0 0-1.87.34l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.7 1.7 0 0 0 .34-1.87 1.7 1.7 0 0 0-1.55-1H3a2 2 0 1 1 0-4h.09a1.7 1.7 0 0 0 1.55-1.11 1.7 1.7 0 0 0-.34-1.87l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.7 1.7 0 0 0 1.87.34h.01a1.7 1.7 0 0 0 1-1.55V3a2 2 0 1 1 4 0v.09a1.7 1.7 0 0 0 1 1.55 1.7 1.7 0 0 0 1.87-.34l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.7 1.7 0 0 0-.34 1.87v.01a1.7 1.7 0 0 0 1.55 1H21a2 2 0 1 1 0 4h-.09a1.7 1.7 0 0 0-1.55 1Z"/></svg>
+      <span>设置</span>
+    </button>
+  </nav>
+
+  <div id="toast" class="toast" role="status"></div>
+</div>
+
+<!-- 登录时才需要的脚本：懒加载（在 app.js 里按需注入） -->
+<script src="/app.js"></script>
+</body>
+</html>
