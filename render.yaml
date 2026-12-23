@@ -1,0 +1,15 @@
+services:
+  - type: web
+    name: campus
+    runtime: python
+    plan: free
+    buildCommand: pip install -r requirements.txt
+    startCommand: python server.py
+    healthCheckPath: /api/status
+    envVars:
+      - key: CAMPUS_MULTI
+        value: "1"
+      - key: PYTHON_VERSION
+        value: "3.12.3"
+      - key: TZ
+        value: "Asia/Shanghai"
